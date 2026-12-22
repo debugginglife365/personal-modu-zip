@@ -150,6 +150,8 @@ function askPassword() {
     $('askpw').value = '';
     d.returnValue = '';
     d.onclose = () => resolve(d.returnValue === 'ok' ? $('askpw').value : null);
+    // Enter가 첫 번째 버튼(취소)을 누르지 않게 한다
+    $('askpw').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); d.close('ok'); } };
     d.showModal();
   });
 }
