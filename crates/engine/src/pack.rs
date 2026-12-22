@@ -210,8 +210,8 @@ fn write_zip(
         if let Some(t) = modified(&src) {
             opts = opts.last_modified_time(t);
         }
-        match password {
-            Some(_) => zip.start_file(name.as_str(), opts.with_aes_encryption_bytes(AesMode::Aes256, &key))?,
+        match &key {
+            Some(key) => zip.start_file(name.as_str(), opts.with_aes_encryption_bytes(AesMode::Aes256, key))?,
             None => zip.start_file(name.as_str(), opts)?,
         }
         io::copy(&mut src, &mut zip)?;
