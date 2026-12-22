@@ -1960,7 +1960,7 @@ dependencies = [
 
 [[package]]
 name = "moduzip"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "encoding_rs",
@@ -1972,6 +1972,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-updater",
+ "unicode-normalization",
 ]
 
 [[package]]

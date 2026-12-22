@@ -105,3 +105,23 @@ fn refuses_path_escape() {
     assert_eq!(safe_path("C:/x").unwrap(), PathBuf::from("C_/x"));
     assert_eq!(safe_path("con.txt/a. ").unwrap(), PathBuf::from("_con.txt/a"));
 }
+
+#[test]
+fn hides_mac_metadata_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let apple: &[u8] = &[0, 5, 0x16, 7, 0, 2, 0, 0];
+    let path = dir.path().join("t.zip");
+    fs::write(&path, raw_zip(&[
+        ("__MACOSX/a/._그림.png".as_bytes(), apple),
+        ("a/._그림.png".as_bytes(), apple),
+        (b"a/.DS_Store", b"x"),
+        (b"a/._mine.txt", b"user file"),
+        ("a/그림.png".as_bytes(), b"png"),
+    ])).unwrap();
+    let mut a = Archive::open(&path, None).unwrap();
+    assert_eq!(a.hidden, 3);
+    assert_eq!(a.entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["a/._mine.txt", "a/그림.png"]);
+    let out = dir.path().join("out");
+    assert_eq!(a.extract_all(&out, None).unwrap(), 2);
+    assert_eq!(fs::read(out.join("a/그림.png")).unwrap(), b"png");
+}

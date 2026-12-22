@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::UpdaterExt;
+use unicode_normalization::UnicodeNormalization;
 
 type Res<T> = Result<T, String>;
 
@@ -48,6 +49,7 @@ struct Preview {
 struct Opened {
     encoding: String,
     items: Vec<Item>,
+    hidden: usize,
     previews: Vec<Preview>,
 }
 
@@ -84,6 +86,7 @@ fn open_zip(path: String, encoding: Option<String>) -> Res<Opened> {
             })
             .collect(),
         previews,
+        hidden: a.hidden,
     })
 }
 
@@ -156,6 +159,7 @@ fn default_output(sources: Vec<String>) -> Res<String> {
         parent.file_name()
     };
     let base = base.map_or_else(|| "압축".into(), |s| s.to_string_lossy().into_owned());
+    let base: String = base.nfc().collect(); // 맥에서 온 분해형 이름은 합친다
     Ok(engine::unique_path(&parent.join(format!("{base}.zip"))).display().to_string())
 }
 

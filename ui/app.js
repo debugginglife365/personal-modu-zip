@@ -18,6 +18,7 @@ let anchor = null;
 let busy = false;
 
 const fileName = (p) => p.split(/[\\/]/).pop();
+const shown = (p) => fileName(p).normalize('NFC'); // 화면 표시용(경로에는 원래 이름을 쓴다)
 const size = (n) => {
   if (n < 1024) return `${n} B`;
   const u = ['KB', 'MB', 'GB', 'TB'];
@@ -53,13 +54,13 @@ function render() {
   $('table').hidden = $('path').hidden = $('enc').hidden = $('all').hidden = $('none').hidden = !has;
   $('smart').disabled = $('into').disabled = !has;
   if (!has) return;
-  document.title = `${fileName(zip.path)} - 모두의 ZIP`;
+  document.title = `${shown(zip.path)} - 모두의 ZIP`;
   $('enc').textContent = `파일명: ${LABEL[zip.encoding] || zip.encoding} · ${zip.forced ? '직접' : '자동'} ▾`;
 
   const path = $('path');
   path.replaceChildren();
   const parts = folder.split('/').filter(Boolean);
-  [fileName(zip.path), ...parts].forEach((p, i) => {
+  [shown(zip.path), ...parts].forEach((p, i) => {
     if (i) path.append(' › ');
     const b = el('button', 'link', p);
     b.onclick = () => go(parts.slice(0, i).map((x) => x + '/').join(''));
@@ -93,7 +94,7 @@ function render() {
     return tr;
   }));
   $('selinfo').textContent = selected.size ? `${selected.size.toLocaleString('ko-KR')}개 선택` : '';
-  $('info').textContent = `ZIP · 항목 ${zip.items.length.toLocaleString('ko-KR')}개`;
+  $('info').textContent = `ZIP · 항목 ${zip.items.length.toLocaleString('ko-KR')}개${zip.hidden ? ` · 맥 부가 파일 ${zip.hidden.toLocaleString('ko-KR')}개 숨김` : ''}`;
   $('into').textContent = selected.size ? '선택한 것 풀기' : '폴더 골라 풀기';
 }
 
@@ -148,7 +149,7 @@ async function doExtract(dest) {
   }
   busy = true;
   $('fill').style.width = '0';
-  status(`${fileName(zip.path)} 푸는 중`, '', '', null, true);
+  status(`${shown(zip.path)} 푸는 중`, '', '', null, true);
   try {
     const r = await invoke('extract', { path: zip.path, encoding: zip.forced, password, indices, dest });
     status(`✓ ${r.count.toLocaleString('ko-KR')}개 파일을 풀었습니다`, r.dir, 'ok', r.dir);
@@ -184,7 +185,7 @@ const sep = (p) => (p.includes('\\') ? '\\' : '/');
 async function setSources(list) {
   if (!list.length) return;
   sources = list;
-  $('sources').textContent = list.length === 1 ? fileName(list[0]) : `${fileName(list[0])} 외 ${list.length - 1}개`;
+  $('sources').textContent = list.length === 1 ? shown(list[0]) : `${shown(list[0])} 외 ${list.length - 1}개`;
   try {
     const out = await invoke('default_output', { sources });
     $('name').value = fileName(out);

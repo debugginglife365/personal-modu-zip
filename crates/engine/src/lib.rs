@@ -12,10 +12,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use encoding_rs::Encoding;
+use unicode_normalization::UnicodeNormalization;
 use zip::ZipArchive;
 
 #[derive(Debug, Clone)]
 pub struct Entry {
+    /// ZIP 안의 순번
+    id: usize,
     pub name: String,
     pub size: u64,
     pub packed: u64,
@@ -32,6 +35,8 @@ pub struct Archive {
     zip: ZipArchive<File>,
     pub encoding: &'static Encoding,
     pub entries: Vec<Entry>,
+    /// 숨긴 맥 부가 파일 수
+    pub hidden: usize,
 }
 
 impl Archive {
@@ -54,19 +59,23 @@ impl Archive {
         let encoding = forced.unwrap_or_else(|| {
             names::detect(&raw.iter().map(|r| r.0.as_slice()).collect::<Vec<_>>())
         });
-        let entries = raw
+        let mut entries: Vec<Entry> = raw
             .into_iter()
-            .map(|(n, (size, packed, is_dir, encrypted, modified))| {
+            .enumerate()
+            .map(|(id, (n, (size, packed, is_dir, encrypted, modified)))| {
                 // 파일마다 인코딩이 섞인 ZIP: 올바른 UTF-8인 이름은 UTF-8로 읽는다
                 let enc = match std::str::from_utf8(&n) {
                     Ok(_) if forced.is_none() => encoding_rs::UTF_8,
                     _ => encoding,
                 };
                 let name = names::decode(&n, enc);
-                Entry { name, size, packed, modified, is_dir, encrypted }
+                Entry { id, name, size, packed, modified, is_dir, encrypted }
             })
             .collect();
-        Ok(Self { zip, encoding, entries })
+        let total = entries.len();
+        entries.retain(|e| !is_mac_metadata(&mut zip, e));
+        let hidden = total - entries.len();
+        Ok(Self { zip, encoding, entries, hidden })
     }
 
     /// 모든 항목을 `dest` 아래에 푼다.
@@ -92,9 +101,10 @@ impl Archive {
             if entry.encrypted && password.is_none() {
                 bail!("암호가 필요합니다");
             }
+            let id = entry.id;
             let mut src = match password {
-                Some(pw) if entry.encrypted => self.zip.by_index_decrypt(i, pw)?,
-                _ => self.zip.by_index(i)?,
+                Some(pw) if entry.encrypted => self.zip.by_index_decrypt(id, pw)?,
+                _ => self.zip.by_index(id)?,
             };
             if src.is_symlink() {
                 continue; // 링크를 따라 바깥에 쓰는 것을 막는다
@@ -132,9 +142,24 @@ impl Archive {
         }
         match roots.iter().next() {
             Some(only) if roots.len() == 1 && !parent.join(only).exists() => Ok(parent.to_path_buf()),
-            _ => Ok(unique_path(&parent.join(safe_path(stem)?))),
+            _ => Ok(unique_path(&parent.join(safe_path(&stem.nfc().collect::<String>())?))),
         }
     }
+}
+
+/// 맥이 압축할 때 끼워 넣는 부가 파일(`__MACOSX`, `.DS_Store`, `._이름`).
+/// `._이름`은 확장자가 같아 깨진 그림·문서처럼 보인다. 이름만 같은 사용자 파일은 내용 머리(AppleDouble)로 구별한다.
+fn is_mac_metadata(zip: &mut ZipArchive<File>, e: &Entry) -> bool {
+    let base = e.name.trim_end_matches('/').rsplit('/').next().unwrap_or("");
+    if e.name.starts_with("__MACOSX/") || base == ".DS_Store" {
+        return true;
+    }
+    if e.is_dir || !base.starts_with("._") {
+        return false;
+    }
+    let mut head = [0u8; 4];
+    let read = zip.by_index(e.id).is_ok_and(|mut f| io::Read::read_exact(&mut f, &mut head).is_ok());
+    read && head == [0x00, 0x05, 0x16, 0x07]
 }
 
 /// 압축 파일 속 이름을 안전한 상대 경로로 바꾼다. 상위 폴더 이동은 거부하고, Windows에서 못 쓰는 글자는 `_`로 바꾼다.
