@@ -27,11 +27,13 @@ tbody tr:hover{background:var(--hover)}tbody tr.on{background:var(--sel)}
 dialog{width:520px;max-width:92vw;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--win);color:var(--ink)}
 dialog::backdrop{background:var(--shade)}
 dialog h3{margin:0;padding:12px 18px;font-size:14px;border-bottom:1px solid var(--line)}
-.form{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:18px;align-items:center}.form.one{grid-template-columns:1fr}
+.form{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:14px 18px;align-items:center}.form.one{grid-template-columns:1fr}
 input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--win)}
 .row{display:flex;gap:8px}
 .seg{display:flex;gap:3px;justify-self:start;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--side)}
-.seg button{border:0;background:none}.seg button.on{background:var(--acc);color:var(--on);font-weight:700}
+.seg button{border:0;background:none}.seg button:disabled{opacity:.4}#splitmb{margin-top:8px;width:180px}
+dialog#pack{max-height:96vh}
+.seg button.on{background:var(--acc);color:var(--on);font-weight:700}
 .end{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 .track{height:8px;border-radius:8px;background:var(--side);overflow:hidden}.track i{display:block;height:100%;width:0;background:var(--acc)}
 #stitle.ok{color:var(--ok)}#stitle.bad{color:var(--bad)}

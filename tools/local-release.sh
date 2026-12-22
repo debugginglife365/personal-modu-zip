@@ -14,11 +14,14 @@ if [ "${1:-}" = --publish ]; then
 fi
 mkdir -p "$OUT"
 SSHOPT=(-i "$HOME/.ssh/id_winvm" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -P 22022)
+"$REPO/tools/fetch-deps.sh"; python3 "$REPO/tools/licenses.py"
 git -C "$REPO" archive --format=tar.gz -o "$OUT/src.tgz" HEAD
+tar -C "$REPO" -czf "$OUT/res.tgz" resources THIRD_PARTY_LICENSES.txt
 "$WINVM" ssh 'powershell -NoProfile -Command "Remove-Item C:\build\zip -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force C:\build\zip | Out-Null"'
 scp "${SSHOPT[@]}" "$OUT/src.tgz" tester@127.0.0.1:/C:/build/zip-src.tgz
+scp "${SSHOPT[@]}" "$OUT/res.tgz" tester@127.0.0.1:/C:/build/zip-res.tgz
 scp "${SSHOPT[@]}" "$KEY" tester@127.0.0.1:/C:/build/zip-updater.key >/dev/null
-"$WINVM" ssh 'cd /d C:\build && tar -xzf zip-src.tgz -C zip && del zip-src.tgz'
+"$WINVM" ssh 'cd /d C:\build && tar -xzf zip-src.tgz -C zip && tar -xzf zip-res.tgz -C zip && del zip-src.tgz zip-res.tgz'
 "$WINVM" ssh 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\build\zip\tools\local-build.ps1' 2>&1 | tee "$OUT/build.log" | tail -n 30
 grep -q BUILD-OK "$OUT/build.log"
 B='tester@127.0.0.1:C:/build/target-zip/release/bundle/nsis'

@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "resources": { "../resources/7zip/": "7zip/", "../THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt", "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md", "../LICENSE": "LICENSE" },
+    "windows": { "nsis": { "installerHooks": "installer-hooks.nsh" } }
+  }
+}

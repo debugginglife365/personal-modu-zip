@@ -16,6 +16,7 @@ let rows = [];
 const selected = new Set(); // rows의 key
 let anchor = null;
 let busy = false;
+const ARCHIVE = /\.(zip|7z|rar|alz|egg|tar|gz|tgz|xz|bz2|001|z01|cab|iso)$/i;
 
 const fileName = (p) => p.split(/[\\/]/).pop();
 const shown = (p) => fileName(p).normalize('NFC'); // 화면 표시용(경로에는 원래 이름을 쓴다)
@@ -51,8 +52,9 @@ function buildRows() {
 function render() {
   const has = !!zip;
   $('empty').hidden = has;
-  $('table').hidden = $('path').hidden = $('enc').hidden = $('all').hidden = $('none').hidden = !has;
+  $('table').hidden = $('path').hidden = $('all').hidden = $('none').hidden = !has;
   $('smart').disabled = $('into').disabled = !has;
+  $('enc').hidden = !has || zip.kind !== 'ZIP';
   if (!has) return;
   document.title = `${shown(zip.path)} - 모두의 ZIP`;
   $('enc').textContent = `파일명: ${LABEL[zip.encoding] || zip.encoding} · ${zip.forced ? '직접' : '자동'} ▾`;
@@ -94,7 +96,7 @@ function render() {
     return tr;
   }));
   $('selinfo').textContent = selected.size ? `${selected.size.toLocaleString('ko-KR')}개 선택` : '';
-  $('info').textContent = `ZIP · 항목 ${zip.items.length.toLocaleString('ko-KR')}개${zip.hidden ? ` · 맥 부가 파일 ${zip.hidden.toLocaleString('ko-KR')}개 숨김` : ''}`;
+  $('info').textContent = `${zip.kind} · 항목 ${zip.items.length.toLocaleString('ko-KR')}개${zip.hidden ? ` · 맥 부가 파일 ${zip.hidden.toLocaleString('ko-KR')}개 숨김` : ''}`;
   $('version').textContent = `· 모두의 ZIP ${$('version').dataset.v || ''}`;
   $('into').textContent = selected.size ? '선택한 것 풀기' : '폴더 골라 풀기';
 }
@@ -103,11 +105,24 @@ const toggle = (key) => (selected.has(key) ? selected.delete(key) : selected.add
 function go(to) { folder = to; selected.clear(); anchor = null; buildRows(); render(); }
 
 async function load(path, forced = null) {
-  try {
-    const r = await invoke('open_zip', { path, encoding: forced });
-    zip = { path, forced, ...r };
-    go('');
-  } catch (e) { fail('열 수 없습니다', e); }
+  let password = null;
+  for (;;) {
+    try {
+      const r = await invoke('open_zip', { path, encoding: forced, password });
+      zip = { path, forced, password, ...r };
+      go('');
+      return true;
+    } catch (e) {
+      // 파일 이름까지 암호화한 7z·RAR는 목록을 보는 데도 암호가 필요하다
+      if (String(e).includes('암호')) {
+        password = await askPassword();
+        if (password !== null) continue;
+        return false;
+      }
+      fail('열 수 없습니다', e);
+      return false;
+    }
+  }
 }
 
 // ── 진행·결과 창 ──
@@ -139,27 +154,30 @@ function askPassword() {
   });
 }
 
-async function doExtract(dest) {
-  if (busy || !zip) return;
-  const indices = dest && selected.size ? rows.filter((r) => selected.has(r.key)).flatMap((r) => r.indices) : null;
+async function doExtract(dest, onlySelected = false) {
+  if (busy || !zip) return false;
+  const indices = onlySelected && selected.size ? rows.filter((r) => selected.has(r.key)).flatMap((r) => r.indices) : null;
   const locked = (indices || zip.items.map((_, i) => i)).some((i) => zip.items[i].locked);
-  let password = null;
-  if (locked) {
+  let password = zip.password;
+  if (locked && password === null) {
     password = await askPassword();
-    if (password === null) return;
+    if (password === null) return false;
   }
   busy = true;
   $('fill').style.width = '0';
   status(`${shown(zip.path)} 푸는 중`, '', '', null, true);
+  let done = false;
   try {
     const r = await invoke('extract', { path: zip.path, encoding: zip.forced, password, indices, dest });
     status(`✓ ${r.count.toLocaleString('ko-KR')}개 파일을 풀었습니다`, r.dir, 'ok', r.dir);
+    done = true;
   } catch (e) { fail('풀지 못했습니다', e); }
   busy = false;
+  return done;
 }
 
 $('smart').onclick = () => doExtract(null);
-$('into').onclick = async () => { const d = await invoke('pick_folder'); if (d) doExtract(d); };
+$('into').onclick = async () => { const d = await invoke('pick_folder'); if (d) doExtract(d, true); };
 $('open').onclick = async () => { const p = await invoke('pick_zip'); if (p) load(p); };
 $('all').onclick = () => { rows.forEach((r) => selected.add(r.key)); render(); };
 $('none').onclick = () => { selected.clear(); render(); };
@@ -183,12 +201,30 @@ document.addEventListener('click', () => { $('encpop').hidden = true; });
 let sources = [];
 let where = '';
 const sep = (p) => (p.includes('\\') ? '\\' : '/');
+const chosen = (id) => $(id).querySelector('.on').dataset.v;
+const EXT = /\.(zip|7z|tar\.gz|tgz)$/i;
+function choose(id, value) {
+  [...$(id).children].forEach((b) => b.classList.toggle('on', b.dataset.v === value));
+  const format = chosen('format');
+  const plain = format === 'tar.gz';
+  $('pw').disabled = plain;
+  [...$('split').children].forEach((b) => { b.disabled = plain; });
+  if (plain) [...$('split').children].forEach((b) => b.classList.toggle('on', b.dataset.v === ''));
+  $('splitmb').hidden = chosen('split') !== 'custom';
+  $('pwnote').textContent = plain ? 'TAR.GZ는 암호와 분할을 지원하지 않습니다.'
+    : format === '7z' ? '암호를 걸면 파일 이름도 함께 숨깁니다(AES-256).'
+    : '암호를 걸면 Windows 기본 압축 풀기로는 열 수 없습니다(AES-256).';
+  if ($('name').value) $('name').value = $('name').value.replace(EXT, '') + '.' + format;
+}
+for (const id of ['format', 'split', 'level']) {
+  $(id).onclick = (e) => { if (e.target.dataset.v !== undefined) choose(id, e.target.dataset.v); };
+}
 async function setSources(list) {
   if (!list.length) return;
   sources = list;
   $('sources').textContent = list.length === 1 ? shown(list[0]) : `${shown(list[0])} 외 ${list.length - 1}개`;
   try {
-    const out = await invoke('default_output', { sources });
+    const out = await invoke('default_output', { sources, format: chosen('format') });
     $('name').value = fileName(out);
     where = out.slice(0, -fileName(out).length - 1);
     $('where').value = where;
@@ -197,34 +233,72 @@ async function setSources(list) {
 function openPack() {
   sources = []; where = '';
   $('sources').textContent = '아직 없음';
-  $('name').value = $('where').value = $('pw').value = '';
-  $('pack').showModal();
+  $('name').value = $('where').value = $('pw').value = $('splitmb').value = '';
+  choose('format', 'zip');
+  choose('split', '');
+  if (!$('pack').open) $('pack').showModal();
+}
+async function runCompress(args, title, dir) {
+  busy = true;
+  $('fill').style.width = '0';
+  status(`${title} 압축 중`, '', '', null, true);
+  try {
+    const out = await invoke('compress', args);
+    status('✓ 압축했습니다', out, 'ok', dir);
+  } catch (e) { fail('압축하지 못했습니다', e); }
+  busy = false;
 }
 $('new').onclick = openPack;
 $('addfiles').onclick = async () => setSources(await invoke('pick_sources', { folder: false }));
 $('adddir').onclick = async () => setSources(await invoke('pick_sources', { folder: true }));
 $('wherebtn').onclick = async () => { const d = await invoke('pick_folder'); if (d) $('where').value = where = d; };
 $('packcancel').onclick = () => $('pack').close();
-$('level').onclick = (e) => {
-  if (e.target.dataset.v) [...$('level').children].forEach((b) => b.classList.toggle('on', b === e.target));
-};
 $('packgo').onclick = async () => {
   let name = $('name').value.trim();
   if (busy || !sources.length || !where || !name) return;
   if (/[\\/:*?"<>|]/.test(name)) { $('name').focus(); return; }
-  if (!name.toLowerCase().endsWith('.zip')) name += '.zip';
-  const level = Number($('level').querySelector('.on').dataset.v);
-  const password = $('pw').value || null;
+  const format = chosen('format');
+  if (!name.toLowerCase().endsWith('.' + format)) name += '.' + format;
+  let split = chosen('split');
+  if (split === 'custom') split = $('splitmb').value || '0';
+  const splitMb = split ? Math.floor(Number(split)) : null;
+  if (splitMb !== null && !(splitMb >= 1)) { $('splitmb').focus(); return; }
+  const args = {
+    sources, format, splitMb,
+    out: where.replace(/[\\/]$/, '') + sep(where) + name,
+    level: Number(chosen('level')),
+    password: (format !== 'tar.gz' && $('pw').value) || null,
+  };
   $('pack').close();
-  busy = true;
-  $('fill').style.width = '0';
-  status(`${name} 압축 중`, '', '', null, true);
-  try {
-    const out = await invoke('compress', { sources, out: where.replace(/[\\/]$/, '') + sep(where) + name, level, password });
-    status('✓ 압축했습니다', out, 'ok', where);
-  } catch (e) { fail('압축하지 못했습니다', e); }
-  busy = false;
+  await runCompress(args, name, where);
 };
+
+// ── 탐색기 우클릭·파일 열기 ──
+let launchTimer = null;
+async function runLaunches() {
+  if (busy) { launchTimer = setTimeout(runLaunches, 500); return; }
+  const list = await invoke('take_launches');
+  if (!list.length) return;
+  const action = list[0][0];
+  const paths = list.map((x) => x[1]);
+  if (action === 'pack') { openPack(); await setSources(paths); }
+  else if (action === 'compress') {
+    try {
+      const out = await invoke('default_output', { sources: paths, format: 'zip' });
+      const dir = out.slice(0, -fileName(out).length - 1);
+      await runCompress({ sources: paths, out, format: 'zip', level: 6, password: null, splitMb: null }, fileName(out), dir);
+    } catch (e) { fail('압축하지 못했습니다', e); }
+  } else {
+    for (const path of paths) {
+      if (!(await load(path)) || action === 'open') break;
+      const dest = action === 'smart' ? null : await invoke('target_dir', { path, newFolder: action === 'folder' });
+      if (!(await doExtract(dest))) break;
+    }
+  }
+}
+// 여러 파일을 고르면 실행이 이어서 들어오므로 잠깐 모은다
+const queueLaunches = () => { clearTimeout(launchTimer); launchTimer = setTimeout(runLaunches, 700); };
+listen('launch', queueLaunches);
 
 // ── 업데이트: 버튼을 눌렀을 때만 확인하고 설치한다 ──
 function updateDialog(title, text, canInstall = false) {
@@ -259,11 +333,11 @@ listen('tauri://drag-drop', ({ payload }) => {
   const paths = payload.paths || [];
   if (busy || !paths.length) return;
   if ($('pack').open) setSources(paths);
-  else if (paths.length === 1 && /\.zip$/i.test(paths[0])) { if ($('status').open) $('status').close(); load(paths[0]); }
+  else if (paths.length === 1 && ARCHIVE.test(paths[0])) { if ($('status').open) $('status').close(); load(paths[0]); }
   else { openPack(); setSources(paths); }
 });
 const root = document.documentElement;
 root.dataset.theme = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 $('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
 invoke('app_version').then((v) => { $('version').textContent = `${zip ? '· ' : ''}모두의 ZIP ${v}`; $('version').dataset.v = v; });
-invoke('launch_path').then((p) => p && load(p));
+queueLaunches();

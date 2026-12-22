@@ -6,3 +6,5 @@ dist/
 *.key
 samples/
 src-tauri/gen/
+resources/
+THIRD_PARTY_LICENSES.txt
