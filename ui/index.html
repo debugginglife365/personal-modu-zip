@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모두의 ZIP</title>
+<link rel="stylesheet" href="app.css">
+<body>
+<div class="bar">
+  <button id="smart" class="primary" disabled>알아서 풀기</button>
+  <button id="into" disabled>폴더 골라 풀기</button>
+  <button id="new">새로 압축</button>
+  <button id="open">열기</button>
+  <span class="sp"></span>
+  <button id="theme">밝게/어둡게</button>
+  <button id="enc" class="enc" hidden></button>
+  <div id="encpop" class="pop" hidden></div>
+</div>
+<div id="path" class="path" hidden></div>
+<main>
+  <div id="empty" class="empty">ZIP 파일을 여기에 끌어다 놓거나 <b>열기</b>를 누르세요.<br>파일이나 폴더를 놓으면 새로 압축합니다.</div>
+  <table id="table" hidden>
+    <thead><tr><th class="c"></th><th>이름</th><th>수정한 날짜</th><th class="n">원래 크기</th><th class="n">압축 크기</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<div class="foot"><span><span id="selinfo"></span> <button id="all" class="link" hidden>전체 선택</button> <button id="none" class="link" hidden>전체 해제</button></span><span id="info"></span></div>
+
+<dialog id="pack">
+  <h3>새로 압축</h3>
+  <div class="form">
+    <label>대상</label><div><div id="sources" class="sub">아직 없음</div><button id="addfiles">파일 고르기</button> <button id="adddir">폴더 고르기</button></div>
+    <label>파일 이름</label><input id="name">
+    <label>저장 위치</label><div class="row"><input id="where" readonly><button id="wherebtn">바꾸기</button></div>
+    <label>압축률</label><div class="seg" id="level"><button data-v="1">빠르게</button><button data-v="6" class="on">보통</button><button data-v="9">작게</button></div>
+    <label>암호</label><div><input id="pw" type="password" placeholder="비워 두면 암호 없음"><div class="sub small">암호를 걸면 Windows 기본 압축 풀기로는 열 수 없습니다(AES-256).</div></div>
+  </div>
+  <div class="end"><button id="packcancel">취소</button><button id="packgo" class="primary">압축하기</button></div>
+</dialog>
+
+<dialog id="ask">
+  <h3>암호를 입력하세요</h3>
+  <form method="dialog"><div class="form one"><input id="askpw" type="password" autocomplete="off"></div>
+  <div class="end"><button value="">취소</button><button value="ok" class="primary">확인</button></div></form>
+</dialog>
+
+<dialog id="status">
+  <h3 id="stitle"></h3>
+  <div class="form one"><div class="track" id="track"><i id="fill"></i></div><div id="stext" class="sub"></div></div>
+  <div class="end" id="sbtns"><button id="sfolder" class="primary">폴더 열기</button><button id="sclose">닫기</button></div>
+</dialog>
+<script src="app.js"></script>
+</html>

@@ -5,3 +5,4 @@ dist/
 .env
 *.key
 samples/
+src-tauri/gen/

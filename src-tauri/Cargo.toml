@@ -1,0 +1,18 @@
+[package]
+name = "moduzip"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "ModuZIP desktop app (Tauri 2)"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+engine = { path = "../crates/engine" }
+encoding_rs = "0.8"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+opener = "0.8"
+anyhow = "1"

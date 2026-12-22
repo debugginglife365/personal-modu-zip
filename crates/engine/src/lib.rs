@@ -1,7 +1,11 @@
 //! 모두의 압축 엔진: ZIP 목록 보기와 안전한 풀기.
 
 pub mod names;
+mod pack;
 
+pub use pack::{compress, unique_path};
+
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -14,9 +18,15 @@ use zip::ZipArchive;
 pub struct Entry {
     pub name: String,
     pub size: u64,
+    pub packed: u64,
+    /// "2026-12-22 14:02" 형식. ZIP에 시각이 없으면 빈 문자열.
+    pub modified: String,
     pub is_dir: bool,
     pub encrypted: bool,
 }
+
+/// (끝난 항목 수, 전체 항목 수, 지금 항목 이름)
+pub type Progress<'a> = dyn FnMut(usize, usize, &str) + 'a;
 
 pub struct Archive {
     zip: ZipArchive<File>,
@@ -32,32 +42,56 @@ impl Archive {
         let mut raw = Vec::with_capacity(zip.len());
         for i in 0..zip.len() {
             let f = zip.by_index_raw(i)?;
-            raw.push((f.name_raw().to_vec(), f.size(), f.is_dir(), f.encrypted()));
+            let modified = f.last_modified().map_or_else(String::new, |t| {
+                format!(
+                    "{:04}-{:02}-{:02} {:02}:{:02}",
+                    t.year(), t.month(), t.day(), t.hour(), t.minute()
+                )
+            });
+            let meta = (f.size(), f.compressed_size(), f.is_dir(), f.encrypted(), modified);
+            raw.push((f.name_raw().to_vec(), meta));
         }
         let encoding = forced.unwrap_or_else(|| {
             names::detect(&raw.iter().map(|r| r.0.as_slice()).collect::<Vec<_>>())
         });
         let entries = raw
             .into_iter()
-            .map(|(n, size, is_dir, encrypted)| {
+            .map(|(n, (size, packed, is_dir, encrypted, modified))| {
                 // 파일마다 인코딩이 섞인 ZIP: 올바른 UTF-8인 이름은 UTF-8로 읽는다
                 let enc = match std::str::from_utf8(&n) {
                     Ok(_) if forced.is_none() => encoding_rs::UTF_8,
                     _ => encoding,
                 };
                 let name = names::decode(&n, enc);
-                Entry { name, size, is_dir, encrypted }
+                Entry { name, size, packed, modified, is_dir, encrypted }
             })
             .collect();
         Ok(Self { zip, encoding, entries })
     }
 
-    /// 모든 항목을 `dest` 아래에 푼다. 이미 있는 파일은 덮어쓰지 않고 오류로 끝낸다.
+    /// 모든 항목을 `dest` 아래에 푼다.
     pub fn extract_all(&mut self, dest: &Path, password: Option<&[u8]>) -> Result<usize> {
+        let all: Vec<usize> = (0..self.entries.len()).collect();
+        self.extract(dest, &all, password, &mut |_, _, _| {})
+    }
+
+    /// 고른 항목만 푼다. 이미 있는 파일은 덮어쓰지 않고 오류로 끝낸다.
+    pub fn extract(
+        &mut self,
+        dest: &Path,
+        indices: &[usize],
+        password: Option<&[u8]>,
+        progress: &mut Progress,
+    ) -> Result<usize> {
         fs::create_dir_all(dest)?;
         let mut count = 0;
-        for (i, entry) in self.entries.iter().enumerate() {
+        for (done, &i) in indices.iter().enumerate() {
+            let entry = self.entries.get(i).context("없는 항목")?;
+            progress(done, indices.len(), &entry.name);
             let out = dest.join(safe_path(&entry.name)?);
+            if entry.encrypted && password.is_none() {
+                bail!("암호가 필요합니다");
+            }
             let mut src = match password {
                 Some(pw) if entry.encrypted => self.zip.by_index_decrypt(i, pw)?,
                 _ => self.zip.by_index(i)?,
@@ -85,6 +119,21 @@ impl Archive {
             count += 1;
         }
         Ok(count)
+    }
+
+    /// 알아서 풀기의 대상 폴더. 최상위 항목이 하나뿐이고 같은 이름이 없으면 `parent`에 바로,
+    /// 아니면 `parent` 아래 압축 파일 이름의 새 폴더에 푼다. 기존 파일과 겹치지 않는다.
+    pub fn smart_target(&self, parent: &Path, stem: &str) -> Result<PathBuf> {
+        let mut roots = BTreeSet::new();
+        for e in &self.entries {
+            if let Some(first) = safe_path(&e.name)?.components().next() {
+                roots.insert(PathBuf::from(first.as_os_str()));
+            }
+        }
+        match roots.iter().next() {
+            Some(only) if roots.len() == 1 && !parent.join(only).exists() => Ok(parent.to_path_buf()),
+            _ => Ok(unique_path(&parent.join(safe_path(stem)?))),
+        }
     }
 }
 

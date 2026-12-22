@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "화면에는 이벤트 수신만 허용한다. 파일 작업은 Rust 명령이 처리한다.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

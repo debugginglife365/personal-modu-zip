@@ -5,9 +5,10 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 encoding_rs = "0.8.44"
 unicode-normalization = "0.1.26"
-zip = "9.10.0"
+zip = { version = "9.10.0", features = ["chrono"] }
 
 [dev-dependencies]
 crc32fast = "1.5.6"
