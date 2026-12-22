@@ -240,6 +240,11 @@ async fn update_install(app: AppHandle) -> Res<()> {
 }
 
 #[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
 fn open_releases() -> Res<()> {
     opener::open(RELEASES).map_err(|e| e.to_string())
 }
@@ -250,7 +255,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             open_zip, extract, compress, default_output, pick_zip, pick_folder, pick_sources, launch_path, open_folder,
-            update_check, update_install, open_releases
+            update_check, update_install, open_releases, app_version
         ])
         .run(tauri::generate_context!())
         .expect("실행 실패");

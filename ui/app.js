@@ -95,6 +95,7 @@ function render() {
   }));
   $('selinfo').textContent = selected.size ? `${selected.size.toLocaleString('ko-KR')}개 선택` : '';
   $('info').textContent = `ZIP · 항목 ${zip.items.length.toLocaleString('ko-KR')}개${zip.hidden ? ` · 맥 부가 파일 ${zip.hidden.toLocaleString('ko-KR')}개 숨김` : ''}`;
+  $('version').textContent = `· 모두의 ZIP ${$('version').dataset.v || ''}`;
   $('into').textContent = selected.size ? '선택한 것 풀기' : '폴더 골라 풀기';
 }
 
@@ -264,4 +265,5 @@ listen('tauri://drag-drop', ({ payload }) => {
 const root = document.documentElement;
 root.dataset.theme = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 $('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+invoke('app_version').then((v) => { $('version').textContent = `${zip ? '· ' : ''}모두의 ZIP ${v}`; $('version').dataset.v = v; });
 invoke('launch_path').then((p) => p && load(p));
