@@ -1,0 +1,73 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>모두의 압축 화면 시안 v1</title>
+<style>
+:root{--bg:#eef0f4;--win:#fff;--side:#f7f8fa;--line:#e3e6eb;--ink:#1c1f26;--sub:#6b7280;--acc:#2f6fed;--on:#fff;--sel:#e7efff;--hover:#f2f4f8;--folder:#f2b84b;--ok:#1f9d61;--shadow:0 18px 50px rgba(20,30,60,.16)}
+[data-theme=dark]{--bg:#111215;--win:#1d1f24;--side:#23262c;--line:#343841;--ink:#eceef2;--sub:#9aa1ad;--acc:#5b8dff;--on:#0d1220;--sel:#27344f;--hover:#282b33;--folder:#d9a441;--ok:#4cc98a;--shadow:0 18px 50px rgba(0,0,0,.5)}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:14px/1.5 "Pretendard","Noto Sans CJK KR","NanumSquare",sans-serif}
+header{max-width:980px;margin:0 auto 8px;display:flex;justify-content:space-between;align-items:center}
+h2{max-width:980px;margin:28px auto 10px;font-size:15px}h2 small{color:var(--sub);font-weight:400;margin-left:8px}
+.win{max-width:980px;margin:0 auto;background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.title{display:flex;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.bar{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:var(--win);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover{background:var(--hover)}button.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.sp{flex:1}.sub{color:var(--sub)}
+.enc{border-color:var(--acc);color:var(--acc);font-weight:700}
+.path{padding:8px 16px;font-size:13px;color:var(--sub);background:var(--side);border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 16px;white-space:nowrap}th{font-size:12px;color:var(--sub);font-weight:500;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr:hover{background:var(--hover)}tbody tr.on{background:var(--sel)}
+.ic{display:inline-block;width:18px;height:14px;border-radius:3px;margin-right:9px;vertical-align:-2px;background:var(--folder)}.ic.f{width:14px;height:17px;margin:0 11px 0 2px;background:var(--side);border:1.5px solid var(--sub)}
+.foot{display:flex;justify-content:space-between;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.wrap{position:relative}.pop{position:absolute;right:14px;top:104px;width:390px;background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px}
+.opt{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px}.opt.on{background:var(--sel);font-weight:700}.opt span:last-child{color:var(--sub);font-weight:400}
+.form{padding:18px 22px;display:grid;grid-template-columns:110px 1fr;gap:14px 12px;align-items:center}
+input{font:inherit;width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--win);color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:3px;background:var(--side);gap:3px}.seg b{padding:5px 16px;border-radius:7px;font-weight:500}.seg b.on{background:var(--acc);color:var(--on);font-weight:700}
+.end{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.narrow{max-width:560px}
+.two{display:flex;gap:24px;max-width:980px;margin:0 auto;align-items:flex-start}.two>*{flex:1;margin:0}
+.menu{padding:6px}.menu div{padding:8px 14px;border-radius:7px}.menu div.on{background:var(--sel)}.menu hr{border:0;border-top:1px solid var(--line);margin:5px 6px}
+.prog{padding:20px 22px}.track{height:8px;border-radius:8px;background:var(--side);margin:12px 0;overflow:hidden}.track i{display:block;height:100%;width:62%;background:var(--acc)}
+.ok{color:var(--ok);font-weight:700}
+body.shot header{display:none}body.shot section{display:none}body.shot section.show{display:block}body.shot h2{margin-top:0}
+</style>
+<header><b>모두의 압축 (가칭) · 화면 시안 v1</b><button id="t">라이트 / 다크</button></header>
+
+<section id="s1"><h2>1. 압축 파일을 열었을 때<small>파일명 인코딩을 항상 보여 줌</small></h2>
+<div class="win"><div class="title"><span>거래처_자료.zip - 모두의 압축</span><span>— ▢ ✕</span></div>
+<div class="bar"><button class="primary">알아서 풀기</button><button>폴더 골라 풀기</button><button>새로 압축</button><button>열기</button><span class="sp"></span><button class="enc">파일명: 한글(CP949) · 자동 ▾</button></div>
+<div class="path">거래처_자료.zip  ›  2026년 4분기</div>
+<table><thead><tr><th>이름</th><th>수정한 날짜</th><th class="n">원래 크기</th><th class="n">압축 크기</th></tr></thead><tbody>
+<tr><td><i class="ic"></i>현장 사진</td><td>2026-12-18 14:02</td><td class="n">48.2 MB</td><td class="n">47.1 MB</td></tr>
+<tr class="on"><td><i class="ic f"></i>사업계획서_최종.hwp</td><td>2026-12-17 09:41</td><td class="n">1.4 MB</td><td class="n">1.1 MB</td></tr>
+<tr class="on"><td><i class="ic f"></i>견적 내역.xlsx</td><td>2026-12-16 18:20</td><td class="n">86 KB</td><td class="n">74 KB</td></tr>
+<tr><td><i class="ic f"></i>회의록(12월).docx</td><td>2026-12-15 11:05</td><td class="n">52 KB</td><td class="n">39 KB</td></tr>
+<tr><td><i class="ic f"></i>안내문.pdf</td><td>2026-12-12 16:33</td><td class="n">640 KB</td><td class="n">590 KB</td></tr>
+</tbody></table><div class="foot"><span>2개 선택 · 끌어서 바깥 폴더에 놓으면 그 파일만 풀림</span><span>ZIP · 항목 5개</span></div></div></section>
+
+<section id="s2"><h2>2. 파일명이 이상할 때<small>고르기 전에 결과를 미리 봄</small></h2>
+<div class="win wrap" style="min-height:420px"><div class="title"><span>from_mac.zip - 모두의 압축</span><span>— ▢ ✕</span></div>
+<div class="bar"><button class="primary">알아서 풀기</button><button>폴더 골라 풀기</button><span class="sp"></span><button class="enc">파일명: 유니코드(UTF-8) · 자동 ▾</button></div>
+<table><thead><tr><th>이름</th></tr></thead><tbody><tr><td><i class="ic f"></i>발표자료.pptx</td></tr><tr><td><i class="ic f"></i>예산안.xlsx</td></tr></tbody></table>
+<div class="pop"><div class="opt on"><span>✓ 유니코드(UTF-8)</span><span>발표자료.pptx</span></div><div class="opt"><span>한글(CP949)</span><span>諛쒗몴?먮즺.pptx</span></div><div class="opt"><span>일본어(Shift_JIS)</span><span>逋ｺ陦ｨ.pptx</span></div><div class="opt"><span>중국어 간체(GBK)</span><span>鍮滚锡.pptx</span></div><div class="opt"><span>중국어 번체(Big5)</span><span>嚙踝蕭.pptx</span></div></div></div></section>
+
+<section id="s3"><h2>3. 새로 압축</h2>
+<div class="win narrow"><div class="title"><span>새로 압축</span><span>✕</span></div>
+<div class="form"><label>파일 이름</label><input value="2026년 4분기.zip">
+<label>저장 위치</label><div style="display:flex;gap:8px"><input value="C:\Users\사용자\Documents"><button style="white-space:nowrap">바꾸기</button></div>
+<label>형식</label><div><span class="seg"><b class="on">ZIP</b><b>7z</b><b>TAR.GZ</b></span></div>
+<label>압축률</label><div><span class="seg"><b>빠르게</b><b class="on">보통</b><b>작게</b></span></div>
+<label>암호</label><input placeholder="비워 두면 암호 없음">
+<label>나눠 압축</label><div><span class="seg"><b class="on">안 함</b><b>25 MB</b><b>700 MB</b><b>직접</b></span></div></div>
+<div class="end"><button>취소</button><button class="primary">압축하기</button></div></div></section>
+
+<section id="s4"><h2>4. 탐색기 우클릭 메뉴 · 진행 창<small>Windows 11에서는 "추가 옵션 표시" 안</small></h2>
+<div class="two"><div style="display:flex;flex-direction:column;gap:14px"><div class="win menu" style="width:100%"><div class="sub">압축 파일을 우클릭</div><div class="on">알아서 풀기</div><div>여기에 풀기</div><div>"거래처_자료" 폴더에 풀기</div><div>모두의 압축으로 열기</div></div>
+<div class="win menu" style="width:100%"><div class="sub">일반 파일·폴더를 우클릭</div><div class="on">"2026년 4분기.zip"으로 압축</div><div>압축 설정 열기…</div></div></div>
+<div style="display:flex;flex-direction:column;gap:14px"><div class="win prog" style="width:100%"><b>거래처_자료.zip 푸는 중</b><div class="track"><i></i></div><div class="sub">62% · 사업계획서_최종.hwp · 약 8초 남음</div></div>
+<div class="win prog" style="width:100%"><span class="ok">✓ 5개 파일을 풀었습니다</span><div class="sub">같은 이름이 있어 "거래처_자료 (2)" 폴더에 저장</div><div style="margin-top:12px;display:flex;gap:8px"><button class="primary">폴더 열기</button><button>닫기</button></div></div></div></div></section>
+<script>
+const q=new URLSearchParams(location.search),r=document.documentElement;
+r.dataset.theme=q.get('theme')||'light';
+document.getElementById('t').onclick=()=>r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';
+if(q.get('b')){document.body.classList.add('shot');document.getElementById('s'+q.get('b')).classList.add('show')}
+</script></html>
