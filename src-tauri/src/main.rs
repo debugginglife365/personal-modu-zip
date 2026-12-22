@@ -269,10 +269,29 @@ struct Update {
     notes: String,
 }
 
+/// 오류와 그 원인을 한 줄로 만든다("error sending request"만으로는 원인을 알 수 없다).
+fn chain(e: &dyn std::error::Error) -> String {
+    let mut s = e.to_string();
+    let mut cur = e.source();
+    while let Some(c) = cur {
+        let t = c.to_string();
+        if !s.contains(&t) {
+            s = format!("{s} ← {t}");
+        }
+        cur = c.source();
+    }
+    s
+}
+
 async fn find_update(app: &AppHandle) -> Res<Option<tauri_plugin_updater::Update>> {
-    let fail = |e: tauri_plugin_updater::Error| format!("새 버전을 확인할 수 없습니다: {e}");
-    let updater = app.updater_builder().timeout(std::time::Duration::from_secs(20)).build().map_err(fail)?;
-    updater.check().await.map_err(fail)
+    // 회사망의 프록시(PAC·자동 감지)는 Windows에게 물어서 따른다. 없으면 시스템 설정을 그대로 쓴다.
+    let plan = tauri::async_runtime::spawn_blocking(|| engine::netproxy::proxy_for_url(RELEASES)).await.unwrap_or_default();
+    let fail = |e: tauri_plugin_updater::Error| format!("새 버전을 확인할 수 없습니다: {}\n({})", chain(&e), plan.note);
+    let mut builder = app.updater_builder().timeout(std::time::Duration::from_secs(20));
+    if let Some(px) = plan.proxy.as_deref().and_then(|p| p.parse::<tauri::Url>().ok()) {
+        builder = builder.proxy(px);
+    }
+    builder.build().map_err(fail)?.check().await.map_err(fail)
 }
 
 #[tauri::command]
@@ -300,7 +319,7 @@ async fn update_install(app: AppHandle) -> Res<()> {
             || {},
         )
         .await
-        .map_err(|e| format!("업데이트하지 못했습니다: {e}"))?;
+        .map_err(|e| format!("업데이트하지 못했습니다: {}", chain(&e)))?;
     app.restart()
 }
 

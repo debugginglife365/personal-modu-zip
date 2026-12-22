@@ -955,6 +955,7 @@ dependencies = [
  "unalz",
  "unegg",
  "unicode-normalization",
+ "windows",
  "zip",
 ]
 
@@ -2177,7 +2178,7 @@ dependencies = [
 
 [[package]]
 name = "moduzip"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "encoding_rs",

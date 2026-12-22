@@ -13,6 +13,9 @@ unegg = "0.3"
 unicode-normalization = "0.1.26"
 zip = { version = "9.10.0", features = ["chrono"] }
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Networking_WinHttp"] }
+
 [dev-dependencies]
 anyhow = "1.0.105"
 crc32fast = "1.5.6"

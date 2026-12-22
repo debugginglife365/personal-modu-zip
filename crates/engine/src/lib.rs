@@ -2,6 +2,7 @@
 
 mod alzegg;
 pub mod names;
+pub mod netproxy;
 mod pack;
 mod seven;
 mod split;
