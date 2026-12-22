@@ -159,18 +159,18 @@ fn default_output(sources: Vec<String>) -> Res<String> {
 }
 
 #[tauri::command(async)]
-fn pick_zip(app: AppHandle) -> Option<String> {
-    app.dialog().file().add_filter("ZIP 압축 파일", &["zip"]).blocking_pick_file().map(|p| p.to_string())
+fn pick_zip(app: AppHandle, window: tauri::Window) -> Option<String> {
+    app.dialog().file().set_parent(&window).add_filter("ZIP 압축 파일", &["zip"]).blocking_pick_file().map(|p| p.to_string())
 }
 
 #[tauri::command(async)]
-fn pick_folder(app: AppHandle) -> Option<String> {
-    app.dialog().file().blocking_pick_folder().map(|p| p.to_string())
+fn pick_folder(app: AppHandle, window: tauri::Window) -> Option<String> {
+    app.dialog().file().set_parent(&window).blocking_pick_folder().map(|p| p.to_string())
 }
 
 #[tauri::command(async)]
-fn pick_sources(app: AppHandle, folder: bool) -> Vec<String> {
-    let dialog = app.dialog().file();
+fn pick_sources(app: AppHandle, window: tauri::Window, folder: bool) -> Vec<String> {
+    let dialog = app.dialog().file().set_parent(&window);
     let picked = if folder { dialog.blocking_pick_folders() } else { dialog.blocking_pick_files() };
     picked.unwrap_or_default().into_iter().map(|p| p.to_string()).collect()
 }
