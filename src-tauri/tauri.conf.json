@@ -1,12 +1,24 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "모두의 ZIP",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "app.moduzip.desktop",
-  "build": { "frontendDist": "../ui" },
+  "build": {
+    "frontendDist": "../ui"
+  },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "label": "main", "title": "모두의 ZIP", "width": 960, "height": 640, "minWidth": 720, "minHeight": 460, "dragDropEnabled": true }],
+    "windows": [
+      {
+        "label": "main",
+        "title": "모두의 ZIP",
+        "width": 960,
+        "height": 640,
+        "minWidth": 720,
+        "minHeight": 460,
+        "dragDropEnabled": true
+      }
+    ],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'",
       "freezePrototype": true
@@ -14,12 +26,49 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "publisher": "ModuZIP",
     "shortDescription": "모두의 ZIP - 파일명이 깨지지 않는 압축 프로그램",
     "license": "../LICENSE",
-    "fileAssociations": [{ "ext": ["zip"], "name": "ZIP 압축 파일", "description": "ZIP 압축 파일", "mimeType": "application/zip" }],
-    "windows": { "nsis": { "installMode": "currentUser", "languages": ["Korean"], "displayLanguageSelector": false, "installerIcon": "icons/icon.ico" } }
+    "fileAssociations": [
+      {
+        "ext": [
+          "zip"
+        ],
+        "name": "ZIP 압축 파일",
+        "description": "ZIP 압축 파일",
+        "mimeType": "application/zip"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Korean"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzMzBGNkVBMjFBM0ZBRTMKUldUaitxTWg2dll3NDVrWWtMWkVJZGFUSitSM01kL0MyZWpzRXg3N1F3L2F2OG1LMUt3WW4reTgK",
+      "endpoints": [
+        "https://github.com/debugginglife365/personal-modu-zip/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

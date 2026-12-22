@@ -224,6 +224,34 @@ $('packgo').onclick = async () => {
   busy = false;
 };
 
+// ── 업데이트: 버튼을 눌렀을 때만 확인하고 설치한다 ──
+function updateDialog(title, text, canInstall = false) {
+  $('utitle').textContent = title;
+  $('utext').textContent = text;
+  $('ugo').hidden = !canInstall;
+  if (!$('upd').open) $('upd').showModal();
+}
+$('update').onclick = async () => {
+  if (busy) return;
+  updateDialog('새 버전 확인 중', '');
+  try {
+    const u = await invoke('update_check');
+    if (u.version) updateDialog(`새 버전 ${u.version} (현재 ${u.current})`, u.notes, true);
+    else updateDialog('최신 버전입니다', `현재 ${u.current}`);
+  } catch (e) { updateDialog('확인하지 못했습니다', String(e)); }
+};
+$('uclose').onclick = () => $('upd').close();
+$('ulist').onclick = () => invoke('open_releases').catch((e) => updateDialog('열지 못했습니다', String(e)));
+$('ugo').onclick = async () => {
+  $('upd').close();
+  busy = true;
+  $('fill').style.width = '0';
+  status('업데이트', '', '', null, true);
+  try { await invoke('update_install'); }
+  catch (e) { fail('업데이트하지 못했습니다', e); }
+  busy = false;
+};
+
 // ── 끌어 놓기, 테마, 시작 ──
 listen('tauri://drag-drop', ({ payload }) => {
   const paths = payload.paths || [];

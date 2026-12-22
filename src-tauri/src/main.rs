@@ -8,6 +8,7 @@ use engine::Archive;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::UpdaterExt;
 
 type Res<T> = Result<T, String>;
 
@@ -189,11 +190,63 @@ fn open_folder(path: String) -> Res<()> {
     opener::open(path).map_err(|e| e.to_string())
 }
 
+const RELEASES: &str = "https://github.com/debugginglife365/personal-modu-zip/releases";
+
+#[derive(Serialize)]
+struct Update {
+    current: String,
+    /// 새 버전이 없으면 None
+    version: Option<String>,
+    notes: String,
+}
+
+async fn find_update(app: &AppHandle) -> Res<Option<tauri_plugin_updater::Update>> {
+    let fail = |e: tauri_plugin_updater::Error| format!("새 버전을 확인할 수 없습니다: {e}");
+    let updater = app.updater_builder().timeout(std::time::Duration::from_secs(20)).build().map_err(fail)?;
+    updater.check().await.map_err(fail)
+}
+
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Res<Update> {
+    let found = find_update(&app).await?;
+    Ok(Update {
+        current: app.package_info().version.to_string(),
+        version: found.as_ref().map(|u| u.version.clone()),
+        notes: found.and_then(|u| u.body).unwrap_or_default(),
+    })
+}
+
+/// 사용자가 "지금 업데이트"를 눌렀을 때만 부른다. 서명은 플러그인이 공개키로 확인한다.
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Res<()> {
+    let update = find_update(&app).await?.ok_or("새 버전이 없습니다")?;
+    let (mut got, progress) = (0usize, app.clone());
+    update
+        .download_and_install(
+            move |chunk, total| {
+                got += chunk;
+                let total = total.unwrap_or(0) as usize;
+                let _ = progress.emit("progress", Step { done: got, total: total.max(got), name: "내려받는 중".into() });
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("업데이트하지 못했습니다: {e}"))?;
+    app.restart()
+}
+
+#[tauri::command]
+fn open_releases() -> Res<()> {
+    opener::open(RELEASES).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            open_zip, extract, compress, default_output, pick_zip, pick_folder, pick_sources, launch_path, open_folder
+            open_zip, extract, compress, default_output, pick_zip, pick_folder, pick_sources, launch_path, open_folder,
+            update_check, update_install, open_releases
         ])
         .run(tauri::generate_context!())
         .expect("실행 실패");
