@@ -226,33 +226,62 @@ fn extract_zip(
     for (done, entry) in chosen.iter().enumerate() {
         progress(done, chosen.len(), &entry.name);
         let out = dest.join(safe_path(&entry.name)?);
-        let mut src = match password {
-            Some(pw) if entry.encrypted => zip.by_index_decrypt(entry.id, pw)?,
-            _ => zip.by_index(entry.id)?,
-        };
-        if src.is_symlink() {
-            continue; // 링크를 따라 바깥에 쓰는 것을 막는다
+        // ZIP 암호의 바이트는 만든 프로그램마다 다르다: 맥은 UTF-8, Windows는 CP949
+        let mut keys: Vec<Vec<u8>> = Vec::new();
+        if let Some(pw) = password.filter(|_| entry.encrypted) {
+            keys.push(pw.to_vec());
+            if let Ok(text) = std::str::from_utf8(pw) {
+                let (bytes, _, lossy) = encoding_rs::EUC_KR.encode(text);
+                if !lossy && *bytes != *pw {
+                    keys.push(bytes.into_owned());
+                }
+            }
         }
-        if entry.is_dir {
-            fs::create_dir_all(&out)?;
-            continue;
+        let mut tries = keys.len().max(1);
+        let mut at = 0;
+        loop {
+            tries -= 1;
+            let result = write_entry(zip, entry, &out, keys.get(at).map(Vec::as_slice));
+            match result {
+                Ok(written) => {
+                    count += written;
+                    break;
+                }
+                Err(_) if tries > 0 => at += 1,
+                Err(e) => return Err(e).with_context(|| format!("풀기 실패: {}", entry.name)),
+            }
         }
-        if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&out)
-            .with_context(|| format!("만들 수 없음: {}", out.display()))?;
-        if let Err(e) = io::copy(&mut src, &mut file) {
-            drop(file);
-            let _ = fs::remove_file(&out); // 깨진 파일은 남기지 않는다
-            return Err(e).with_context(|| format!("풀기 실패: {}", entry.name));
-        }
-        count += 1;
     }
     Ok(count)
+}
+
+/// 파일 하나를 쓴다. 쓴 파일 수(폴더·링크는 0)를 돌려준다.
+fn write_entry(zip: &mut ZipArchive<Box<dyn Source>>, entry: &Entry, out: &Path, key: Option<&[u8]>) -> Result<usize> {
+    let mut src = match key {
+        Some(key) => zip.by_index_decrypt(entry.id, key)?,
+        None => zip.by_index(entry.id)?,
+    };
+    if src.is_symlink() {
+        return Ok(0); // 링크를 따라 바깥에 쓰는 것을 막는다
+    }
+    if entry.is_dir {
+        fs::create_dir_all(out)?;
+        return Ok(0);
+    }
+    if let Some(parent) = out.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(out)
+        .with_context(|| format!("만들 수 없음: {}", out.display()))?;
+    if let Err(e) = io::copy(&mut src, &mut file) {
+        drop(file);
+        let _ = fs::remove_file(out); // 깨진 파일은 남기지 않는다
+        return Err(e.into());
+    }
+    Ok(1)
 }
 
 fn extract_seven(

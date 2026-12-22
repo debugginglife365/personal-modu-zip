@@ -33,7 +33,7 @@ fn compress_then_extract_with_password() {
     let target = dir.path().join("풀기");
     assert!(a.extract_all(&target, None).is_err());
     assert!(a.extract_all(&target, Some("틀림".as_bytes())).is_err());
-    assert_eq!(a.extract_all(&target, Some("암호1".as_bytes())).unwrap(), 1);
+    assert_eq!(a.extract_all(&target, Some("암호1".as_bytes())).unwrap(), 1); // CP949로 건 암호
     assert_eq!(fs::read_to_string(target.join("자료/하위/메모.txt")).unwrap(), "내용");
 }
 
@@ -119,7 +119,10 @@ fn roundtrip(format: Format, password: Option<&str>, split: Option<u64>, out_nam
 #[test]
 fn split_zip() {
     roundtrip(Format::Zip, None, Some(100_000), "분할.zip");
-    roundtrip(Format::Zip, Some("암호"), Some(100_000), "분할암호.zip");
+    // Windows에서는 7-Zip이 한글 암호 ZIP을 읽는지도 함께 확인한다(Linux의 7z는 UTF-8로 다룬다)
+    let password = if cfg!(windows) { "암호" } else { "pw1" };
+    roundtrip(Format::Zip, Some(password), Some(100_000), "분할암호.zip");
+    roundtrip(Format::Zip, Some("한글 암호"), None, "한글암호.zip");
 }
 
 #[test]

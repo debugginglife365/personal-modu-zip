@@ -29,7 +29,8 @@ pub(crate) fn run(
     progress: Option<&mut Progress>,
 ) -> Result<String> {
     let mut cmd = Command::new(exe()?);
-    cmd.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // 암호(표준 입력)와 이름을 UTF-8로 주고받는다. 없으면 Windows는 CP949로 읽는다.
+    cmd.arg(args[0]).arg("-sccUTF-8").args(&args[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Some(d) = cwd {
         cmd.current_dir(d);
     }
@@ -96,7 +97,7 @@ pub(crate) struct Listed {
 
 pub(crate) fn list(path: &Path, password: Option<&str>) -> Result<Vec<Listed>> {
     let out = run(
-        &["l".as_ref(), "-slt".as_ref(), "-sccUTF-8".as_ref(), "--".as_ref(), path.as_os_str()],
+        &["l".as_ref(), "-slt".as_ref(), "--".as_ref(), path.as_os_str()],
         password,
         None,
         None,

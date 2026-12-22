@@ -184,6 +184,11 @@ fn write_zip(
 ) -> Result<()> {
     let mut zip = ZipWriter::new(File::create_new(part)?);
     let skip = fs::canonicalize(part.parent().context("폴더 없음")?)?;
+    // Windows의 다른 압축 프로그램(7-Zip 등)은 ZIP 암호를 CP949로 다루므로 같은 방식으로 건다
+    let key = password.map(|pw| {
+        let (bytes, _, lossy) = encoding_rs::EUC_KR.encode(pw);
+        if lossy { pw.as_bytes().to_vec() } else { bytes.into_owned() }
+    });
     for (done, (path, name, is_dir)) in items.iter().enumerate() {
         progress(done, items.len(), name);
         let base = if level == 0 {
@@ -206,7 +211,7 @@ fn write_zip(
             opts = opts.last_modified_time(t);
         }
         match password {
-            Some(pw) => zip.start_file(name.as_str(), opts.with_aes_encryption(AesMode::Aes256, pw))?,
+            Some(_) => zip.start_file(name.as_str(), opts.with_aes_encryption_bytes(AesMode::Aes256, &key))?,
             None => zip.start_file(name.as_str(), opts)?,
         }
         io::copy(&mut src, &mut zip)?;
