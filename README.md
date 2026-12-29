@@ -1,14 +1,8 @@
-<div align="center">
+# 모두의 ZIP (ModuZIP)
 
-<img src="assets/zip.png" alt="" width="96">
+파일명이 깨지지 않는 Windows용 무료 오픈소스 압축 프로그램. 광고가 없습니다.
 
-# 모두의 ZIP
-
-파일 이름이 깨지지 않고 광고가 없는 압축 프로그램입니다.
-
-<a href="https://github.com/debugginglife365/personal-modu-zip/releases/latest"><img src="assets/btn-win.svg" alt="Windows 다운로드" height="36"></a> <a href="https://modu.life-debugging.com"><img src="assets/btn-site.svg" alt="다운로드 사이트" height="36"></a>
-
-</div>
+**설치 파일:** [최신 릴리스](https://github.com/debugginglife365/personal-modu-zip/releases/latest)
 
 코드 서명이 없어 처음 설치할 때 Windows 경고(SmartScreen)가 뜰 수 있습니다.
 
