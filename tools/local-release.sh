@@ -6,7 +6,7 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd); WINVM=$HOME/projects/personal/windows-vm/winvm
 GHREPO=debugginglife365/personal-modu-zip; KEY=$HOME/.config/modu-zip/updater.key
 VER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$REPO/src-tauri/tauri.conf.json")
-TAG=v$VER; OUT=$HOME/tmp/modu-zip-build/$TAG; EXE=ModuZIP-setup-$VER.exe
+TAG=v$VER; OUT=$HOME/tmp/modu-zip-build/$TAG; EXE=ModuZIP-windows-setup-$VER.exe
 [ -s "$KEY" ] || { echo "업데이트 서명 키가 없습니다: $KEY" >&2; exit 1; }
 if [ "${1:-}" = --publish ]; then
   ! gh release view "$TAG" --repo "$GHREPO" >/dev/null 2>&1 || { echo "이미 있는 릴리스: $TAG" >&2; exit 1; }
@@ -38,5 +38,5 @@ PY
 ls -l "$OUT"
 if [ "${1:-}" = --publish ]; then
   git -C "$REPO" tag "$TAG" && git -C "$REPO" push -q origin HEAD "$TAG"
-  gh release create "$TAG" --repo "$GHREPO" --latest --title "모두의 ZIP $VER" --notes "$NOTES" "$OUT/$EXE" "$OUT/$EXE.sig" "$OUT/latest.json"
+  gh release create "$TAG" --repo "$GHREPO" --latest --title "[Windows] 모두의 ZIP $VER" --notes "$NOTES" "$OUT/$EXE" "$OUT/$EXE.sig" "$OUT/latest.json"
 fi
