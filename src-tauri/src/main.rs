@@ -286,8 +286,19 @@ fn chain(e: &dyn std::error::Error) -> String {
 async fn find_update(app: &AppHandle) -> Res<Option<tauri_plugin_updater::Update>> {
     // 회사망의 프록시(PAC·자동 감지)는 Windows에게 물어서 따른다. 없으면 시스템 설정을 그대로 쓴다.
     let plan = tauri::async_runtime::spawn_blocking(|| engine::netproxy::proxy_for_url(RELEASES)).await.unwrap_or_default();
-    let fail = |e: tauri_plugin_updater::Error| format!("새 버전을 확인할 수 없습니다: {}\n({})", chain(&e), plan.note);
+    let fail = |e: tauri_plugin_updater::Error| {
+        if cfg!(target_os = "linux") {
+            format!("새 버전을 확인할 수 없습니다: {}", chain(&e))
+        } else {
+            format!("새 버전을 확인할 수 없습니다: {}\n({})", chain(&e), plan.note)
+        }
+    };
     let mut builder = app.updater_builder().timeout(std::time::Duration::from_secs(20));
+    #[cfg(target_os = "linux")]
+    {
+        let endpoint = "https://github.com/debugginglife365/personal-modu-zip/releases/download/linux-update/latest-linux.json".parse::<tauri::Url>().map_err(|e| e.to_string())?;
+        builder = builder.endpoints(vec![endpoint]).map_err(fail)?;
+    }
     if let Some(px) = plan.proxy.as_deref().and_then(|p| p.parse::<tauri::Url>().ok()) {
         builder = builder.proxy(px);
     }
@@ -295,7 +306,6 @@ async fn find_update(app: &AppHandle) -> Res<Option<tauri_plugin_updater::Update
 }
 
 #[tauri::command]
-#[cfg(not(target_os = "linux"))]
 async fn update_check(app: AppHandle) -> Res<Update> {
     let found = find_update(&app).await?;
     Ok(Update {
@@ -305,15 +315,8 @@ async fn update_check(app: AppHandle) -> Res<Update> {
     })
 }
 
-#[tauri::command]
-#[cfg(target_os = "linux")]
-async fn update_check(_app: AppHandle) -> Res<Update> {
-    Err("Linux 버전은 릴리스 목록에서 새 설치 파일을 내려받아 업데이트해 주세요.".into())
-}
-
 /// 사용자가 "지금 업데이트"를 눌렀을 때만 부른다. 서명은 플러그인이 공개키로 확인한다.
 #[tauri::command]
-#[cfg(not(target_os = "linux"))]
 async fn update_install(app: AppHandle) -> Res<()> {
     let update = find_update(&app).await?.ok_or("새 버전이 없습니다")?;
     let (mut got, progress) = (0usize, app.clone());
@@ -329,12 +332,6 @@ async fn update_install(app: AppHandle) -> Res<()> {
         .await
         .map_err(|e| format!("업데이트하지 못했습니다: {}", chain(&e)))?;
     app.restart()
-}
-
-#[tauri::command]
-#[cfg(target_os = "linux")]
-async fn update_install(_app: AppHandle) -> Res<()> {
-    Err("Linux 버전은 릴리스 목록에서 새 설치 파일을 내려받아 업데이트해 주세요.".into())
 }
 
 #[tauri::command]
