@@ -22,7 +22,7 @@
     },
     "linux": {
       "deb": {
-        "depends": ["7zip | p7zip-full"]
+        "depends": ["libc6 (>= 2.39)", "7zip | p7zip-full"]
       }
     }
   }
