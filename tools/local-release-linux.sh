@@ -31,7 +31,7 @@ entry={'signature':open(f'{out}/{deb}.sig').read(),'url':f'https://github.com/{r
 data={'version':ver,'notes':'모두의 ZIP Ubuntu 버전','pub_date':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),'platforms':{'linux-x86_64':entry,'linux-x86_64-deb':entry}}
 with open(f'{out}/latest-linux.json','w') as f: json.dump(data,f,ensure_ascii=False,indent=2)
 PY
-printf '%s\n' 'Ubuntu 64비트 설치 파일입니다. 7-Zip 시스템 패키지가 필요합니다.' 'Windows 탐색기 우클릭 메뉴는 제공하지 않습니다.' > "$OUT/notes.md"
+printf '%s\n' 'Ubuntu 24.04 이상 64비트 설치 파일입니다. 7-Zip 시스템 패키지가 필요합니다.' 'Windows 탐색기 우클릭 메뉴는 제공하지 않습니다.' > "$OUT/notes.md"
 git tag "$TAG"
 git push origin HEAD:linux "$TAG"
 gh release create "$TAG" "$OUT/$DEB" "$OUT/$DEB.sig" "$OUT/SHA256SUMS" --repo "$REPO" --verify-tag --latest=false --title "[Linux] 모두의 ZIP $VER" --notes-file "$OUT/notes.md"
