@@ -4,7 +4,7 @@
 
 **설치 파일:** [최신 릴리스](https://github.com/debugginglife365/personal-modu-zip/releases/latest)
 
-**Ubuntu 24.04 이상(64비트):** [Linux 릴리스](https://github.com/debugginglife365/personal-modu-zip/releases/tag/linux-v1.0.1) · [Linux 소스](https://github.com/debugginglife365/personal-modu-zip/tree/linux). Windows 탐색기 우클릭 메뉴는 Linux에서 제공하지 않습니다.
+**Ubuntu 24.04 이상(64비트):** [Linux 릴리스](https://github.com/debugginglife365/personal-modu-zip/releases?q=Linux&expanded=true) · [Linux 소스](https://github.com/debugginglife365/personal-modu-zip/tree/linux). Windows 탐색기 우클릭 메뉴는 Linux에서 제공하지 않습니다.
 
 코드 서명이 없어 처음 설치할 때 Windows 경고(SmartScreen)가 뜰 수 있습니다.
 
