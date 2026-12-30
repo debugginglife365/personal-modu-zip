@@ -4,6 +4,17 @@
   "bundle": {
     "targets": ["deb"],
     "createUpdaterArtifacts": false,
+    "fileAssociations": [
+      { "ext": ["zip"], "name": "ZIP", "mimeType": "application/zip" },
+      { "ext": ["7z"], "name": "7-Zip", "mimeType": "application/x-7z-compressed" },
+      { "ext": ["rar"], "name": "RAR", "mimeType": "application/vnd.rar" },
+      { "ext": ["alz"], "name": "ALZ", "mimeType": "application/x-alz" },
+      { "ext": ["egg"], "name": "EGG", "mimeType": "application/x-egg" },
+      { "ext": ["tar"], "name": "TAR", "mimeType": "application/x-tar" },
+      { "ext": ["gz"], "name": "GZip", "mimeType": "application/gzip" },
+      { "ext": ["xz"], "name": "XZ", "mimeType": "application/x-xz" },
+      { "ext": ["bz2"], "name": "BZip2", "mimeType": "application/x-bzip2" }
+    ],
     "resources": {
       "../THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt",
       "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
