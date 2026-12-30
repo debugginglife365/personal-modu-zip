@@ -1,10 +1,14 @@
 # 모두의 ZIP (ModuZIP)
 
-파일명이 깨지지 않는 Windows용 무료 오픈소스 압축 프로그램. 광고가 없습니다.
+파일명이 깨지지 않는 Windows·Ubuntu용 무료 오픈소스 압축 프로그램. 광고가 없습니다.
 
 **설치 파일:** [최신 릴리스](https://github.com/debugginglife365/personal-modu-zip/releases/latest)
 
 코드 서명이 없어 처음 설치할 때 Windows 경고(SmartScreen)가 뜰 수 있습니다.
+
+Ubuntu 64비트 설치 파일은 릴리스 목록에서 `[Linux]` 항목의 `.deb`를 받습니다.
+설치할 때 7-Zip 시스템 패키지도 필요하며, 패키지 관리자가 의존성으로 설치합니다.
+Linux에서는 Windows 탐색기 우클릭 메뉴를 제공하지 않습니다. 새 버전은 릴리스 목록에서 설치 파일을 받아 업데이트합니다.
 
 ## 기능
 | 구분 | 내용 |
@@ -22,6 +26,16 @@ RAR, ALZ, EGG는 풀기만 됩니다. 기존 파일은 덮어쓰지 않습니다
 tools/fetch-deps.sh        # 공식 7-Zip 내려받기(Linux, 7z 필요)
 cargo test -p engine       # 7z 필요
 tools/local-release.sh     # Windows 빌드 VM에서 설치 파일 만들기
+```
+
+Linux 설치 파일은 `buildq`를 통해 로컬에서 만듭니다.
+
+```sh
+python3 tools/licenses.py x86_64-unknown-linux-gnu
+```
+
+```sh
+buildq run --name '모두의 ZIP Linux' --kind rust -- cargo tauri build --bundles deb
 ```
 
 라이선스: [MIT](LICENSE). 제3자 구성요소: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)

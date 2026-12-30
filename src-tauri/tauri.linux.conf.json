@@ -1,0 +1,18 @@
+{
+  "productName": "ModuZIP",
+  "mainBinaryName": "moduzip",
+  "bundle": {
+    "targets": ["deb"],
+    "createUpdaterArtifacts": false,
+    "resources": {
+      "../THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt",
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
+      "../LICENSE": "LICENSE"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["7zip | p7zip-full"]
+      }
+    }
+  }
+}
