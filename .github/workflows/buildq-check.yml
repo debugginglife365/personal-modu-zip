@@ -1,0 +1,19 @@
+# buildq 가 로컬 빌드가 밀릴 때 부르는 확인용 빌드. 서명·릴리스는 하지 않는다(로컬에서 한다)
+name: buildq-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: tools/fetch-deps.sh
+        shell: bash
+      - run: python tools/licenses.py
+        shell: bash
+      - run: npx --yes @tauri-apps/cli@2 build --no-bundle --ci
